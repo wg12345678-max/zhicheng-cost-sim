@@ -11,7 +11,7 @@ import numpy as np
 import plotly.graph_objects as go
 import facade  # streamlit-facade：shadcn 风格、可主题化组件库（V6.0 引入）
 
-APP_VERSION = "V6.5"  # 版本号：每次升级在此递增，并同步界面与提交信息
+APP_VERSION = "V6.6"  # 版本号：每次升级在此递增，并同步界面与提交信息
 
 st.set_page_config(page_title="智控成本·数创价值", page_icon="◈", layout="wide",
                    initial_sidebar_state="expanded")
@@ -144,33 +144,39 @@ if st.session_state.student is None:
   <span class="status-dot red"></span><span style="color:#8FB89B;font-size:13px;">系统在线 · 请先登录（学号 / 班级 / 姓名）后进入实训</span>
 </div>
 """, unsafe_allow_html=True)
-    st.markdown("##### ⚡ 一键体验（评委 / 演示推荐）")
-    _q1, _q2 = st.columns(2)
-    with _q1:
-        if st.button("🎓 学生体验登录", key="quick_stu", width="stretch",
-                     help="预置 20260001 / 财管2401 / 张同学，从第 1 步完整体验 28 步"):
-            st.session_state.student = {"学号": "20260001", "班级": "财管2401",
-                                        "姓名": "张同学", "judge": False}
+    # ---- 登录表单：已预填体验账号 A，直接点「进入实训」即可 ----
+    with st.form("login_form"):
+        _lc1, _lc2, _lc3 = st.columns([2, 2, 2])
+        with _lc1:
+            _sid = st.text_input("学号", value="20260001")
+        with _lc2:
+            _cls = st.text_input("班级", value="财管2401")
+        with _lc3:
+            _name = st.text_input("姓名", value="张同学")
+        _ok = st.form_submit_button("进入实训", type="primary", width="stretch")
+    if _ok:
+        if _sid.strip() and _cls.strip() and _name.strip():
+            st.session_state.student = {"学号": _sid.strip(), "班级": _cls.strip(),
+                                        "姓名": _name.strip(), "judge": False}
             st.rerun()
-    with _q2:
-        if st.button("🏛 评委一键体验", key="quick_judge", width="stretch", type="primary",
-                     help="解锁 28 步自由跳转 + 直达成果页，便于快速检视全部功能与教学成果"):
-            st.session_state.student = {"学号": "EXPERT-01", "班级": "专家评审",
-                                        "姓名": "评委老师", "judge": True}
-            st.rerun()
+        else:
+            st.error("请完整填写学号、班级、姓名。")
 
-    with st.expander("或手动填写学号 / 班级 / 姓名", expanded=False):
-        with st.form("login_form"):
-            _sid = st.text_input("学号")
-            _cls = st.text_input("班级")
-            _name = st.text_input("姓名")
-            _ok = st.form_submit_button("进入实训")
-        if _ok:
-            if _sid.strip() and _cls.strip() and _name.strip():
-                st.session_state.student = {"学号": _sid.strip(), "班级": _cls.strip(), "姓名": _name.strip()}
-                st.rerun()
-            else:
-                st.error("请完整填写学号、班级、姓名。")
+    if st.button("🏛 一键体验", key="quick_judge", width="stretch",
+                 help="评委/演示模式：解锁 28 步自由跳转 + 直达成果页，便于快速检视全部功能与教学成果"):
+        st.session_state.student = {"学号": "EXPERT-01", "班级": "专家评审",
+                                    "姓名": "评委老师", "judge": True}
+        st.rerun()
+
+    # ---- 体验账号（可复制） ----
+    st.markdown("##### 🎫 体验账号（点击右上角图标可复制）")
+    _ac1, _ac2 = st.columns(2)
+    with _ac1:
+        st.caption("账号 A · 学生体验（表单已预填）")
+        st.code("学号：20260001\n班级：财管2401\n姓名：张同学", language=None, wrap_lines=True)
+    with _ac2:
+        st.caption("账号 B · 学生体验（可换填对比）")
+        st.code("学号：20260002\n班级：财管2402\n姓名：李同学", language=None, wrap_lines=True)
     st.stop()
 
 # ---------------- 角色/知识/日记表 ----------------
