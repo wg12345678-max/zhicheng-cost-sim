@@ -11,7 +11,7 @@ import numpy as np
 import plotly.graph_objects as go
 import facade  # streamlit-facade：shadcn 风格、可主题化组件库（V6.0 引入）
 
-APP_VERSION = "V6.3"  # 版本号：每次升级在此递增，并同步界面与提交信息
+APP_VERSION = "V6.4"  # 版本号：每次升级在此递增，并同步界面与提交信息
 
 st.set_page_config(page_title="智控成本·数创价值", page_icon="◈", layout="wide",
                    initial_sidebar_state="expanded")
@@ -60,9 +60,8 @@ st.markdown("""
                    border:1px solid #3A5A44; }
   .stepband .seg.done { background:var(--neon); border-color:var(--neon); }
   .stepband .seg.now { background:var(--neon); border-color:var(--neon);
-                       animation:pulse 1.2s infinite; }
+                       box-shadow:0 0 8px rgba(0,255,156,.55); }
   .stepband .cap { font-size:11px; color:var(--text-dim); margin-left:6px; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
   /* 表格统一深色 */
   [data-testid="stTable"], [data-testid="stDataFrame"] { background:var(--bg-panel); }
   div[data-testid="stSidebar"] { background:#070B0F; border-right:1px solid var(--line); }
@@ -75,8 +74,8 @@ st.markdown("""
               pointer-events:none; }
   .hud-wrap .scan { position:absolute; left:0; right:0; top:-4px; height:2px;
               background:linear-gradient(90deg, transparent, #00FF9C, transparent);
-              animation:scanmove 5s linear infinite; opacity:.85; }
-  @keyframes scanmove { 0%,60%{transform:translateY(0)} 80%{transform:translateY(150px)} 100%{transform:translateY(0)} }
+              animation:scanmove 7s ease-out 1 both; opacity:.85; }
+  @keyframes scanmove { 0%{transform:translateY(0);opacity:0} 15%{opacity:.85} 85%{transform:translateY(150px);opacity:.4} 100%{transform:translateY(150px);opacity:0} }
   .hud-wrap .hud-c { position:absolute; width:16px; height:16px; border:2px solid #00FF9C; }
   .hud-wrap .hud-c.tl { top:9px; left:9px; border-right:none; border-bottom:none; border-top-left-radius:6px; }
   .hud-wrap .hud-c.tr { top:9px; right:9px; border-left:none; border-bottom:none; border-top-right-radius:6px; }
@@ -95,9 +94,9 @@ st.markdown("""
   .brand-line::before, .brand-line::after { content:""; width:60px; height:1px;
                 background:linear-gradient(90deg,transparent,#00FF9C55,transparent); }
   .status-dot { display:inline-block; width:8px; height:8px; border-radius:50%;
-                background:#FF3B30; margin-right:7px; animation:blink 1.6s infinite; }
+                background:#FF3B30; margin-right:7px; animation:blink 1.6s 4; }
   .status-dot.green { background:#00FF9C; }
-  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
   .cover-card { border:1px solid #00FF9C44; border-radius:12px; background:rgba(7,11,15,.85);
                 padding:14px 18px; margin-bottom:10px; box-shadow:0 0 24px rgba(0,255,156,.12); }
   /* ===== 侧边栏阶段导航（V6.2） ===== */
@@ -643,7 +642,7 @@ elif cur == 27:
     fig.update_layout(polar=dict(bgcolor="#0A0E12", radialaxis=dict(visible=True, range=[0, 100],
                        gridcolor="#1E3A28")), showlegend=False, height=380,
                       paper_bgcolor="#05070A", font=dict(color="#E6F2E9"))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width="stretch")
     if st.button("确认 · 生成能力画像"):
         commit(f"能力画像：算对成本 {c['算对成本']} / 解释差异 {c['解释差异']} / 用成本决策 {c['用成本决策']}。")
 
