@@ -11,7 +11,7 @@ import numpy as np
 import plotly.graph_objects as go
 import facade  # streamlit-facade：shadcn 风格、可主题化组件库（V6.0 引入）
 
-APP_VERSION = "V6.4"  # 版本号：每次升级在此递增，并同步界面与提交信息
+APP_VERSION = "V6.5"  # 版本号：每次升级在此递增，并同步界面与提交信息
 
 st.set_page_config(page_title="智控成本·数创价值", page_icon="◈", layout="wide",
                    initial_sidebar_state="expanded")
@@ -115,6 +115,11 @@ st.markdown("""
   .nav-item .mk { width:13px; text-align:center; color:#4E7A63; flex:none; }
   .nav-item .nm { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .nav-item .n { color:#3A5A44; font-size:10px; margin-right:5px; font-family:Consolas,monospace; }
+  /* ===== 评委演示模式（V6.5） ===== */
+  .judge-badge { display:block; text-align:center; font-size:12px; font-weight:700; color:#05070A;
+                 background:linear-gradient(90deg,#00FF9C,#5BFFC4); border-radius:8px;
+                 padding:6px 8px; margin:2px 0 10px; letter-spacing:.6px;
+                 box-shadow:0 0 16px rgba(0,255,156,.35); }
 </style>
 """, unsafe_allow_html=True)
 
@@ -139,17 +144,33 @@ if st.session_state.student is None:
   <span class="status-dot red"></span><span style="color:#8FB89B;font-size:13px;">系统在线 · 请先登录（学号 / 班级 / 姓名）后进入实训</span>
 </div>
 """, unsafe_allow_html=True)
-    with st.form("login_form"):
-        _sid = st.text_input("学号")
-        _cls = st.text_input("班级")
-        _name = st.text_input("姓名")
-        _ok = st.form_submit_button("进入实训")
-    if _ok:
-        if _sid.strip() and _cls.strip() and _name.strip():
-            st.session_state.student = {"学号": _sid.strip(), "班级": _cls.strip(), "姓名": _name.strip()}
+    st.markdown("##### ⚡ 一键体验（评委 / 演示推荐）")
+    _q1, _q2 = st.columns(2)
+    with _q1:
+        if st.button("🎓 学生体验登录", key="quick_stu", width="stretch",
+                     help="预置 20260001 / 财管2401 / 张同学，从第 1 步完整体验 28 步"):
+            st.session_state.student = {"学号": "20260001", "班级": "财管2401",
+                                        "姓名": "张同学", "judge": False}
             st.rerun()
-        else:
-            st.error("请完整填写学号、班级、姓名。")
+    with _q2:
+        if st.button("🏛 评委一键体验", key="quick_judge", width="stretch", type="primary",
+                     help="解锁 28 步自由跳转 + 直达成果页，便于快速检视全部功能与教学成果"):
+            st.session_state.student = {"学号": "EXPERT-01", "班级": "专家评审",
+                                        "姓名": "评委老师", "judge": True}
+            st.rerun()
+
+    with st.expander("或手动填写学号 / 班级 / 姓名", expanded=False):
+        with st.form("login_form"):
+            _sid = st.text_input("学号")
+            _cls = st.text_input("班级")
+            _name = st.text_input("姓名")
+            _ok = st.form_submit_button("进入实训")
+        if _ok:
+            if _sid.strip() and _cls.strip() and _name.strip():
+                st.session_state.student = {"学号": _sid.strip(), "班级": _cls.strip(), "姓名": _name.strip()}
+                st.rerun()
+            else:
+                st.error("请完整填写学号、班级、姓名。")
     st.stop()
 
 # ---------------- 角色/知识/日记表 ----------------
@@ -218,6 +239,7 @@ def compute(s):
 # ---------------- 会话状态初始化 ----------------
 def default_state():
     return dict(role="成本会计", company="智控制造厂",
+                mode="练习",
                 mat_price=12.0, mat_qty=5000, finished=300, wip=100,
                 labor_hours=2000, labor_rate=25.0, mfg_fixed=20000.0, mfg_var=25000.0,
                 mfg_total=45000.0, mat_pct=1.0, proc_pct=0.5, price=600.0,
@@ -302,6 +324,26 @@ if not st.session_state.finished and cur <= TOTAL:
 # ---------------- 侧边栏：指挥中心阶段导航（V6.2 组件式） ----------------
 with st.sidebar:
     st.markdown("### ◈ 指挥中心导航")
+    _is_judge = bool((st.session_state.student or {}).get("judge"))
+    if _is_judge:
+        st.markdown('<div class="judge-badge">🏛 评委演示模式 · 可自由跳转</div>',
+                    unsafe_allow_html=True)
+        _opts = ["① 成果总览（报告 / 三方评分 / 意见收集）"] + \
+                [f"{n:02d} 第{n}天 · {DIARY[n][0]}" for n in range(1, TOTAL + 1)]
+        _def = 0 if st.session_state.finished else min(cur, len(_opts) - 1)
+        _pick = st.selectbox("快速跳转", _opts, index=_def,
+                             key=f"judge_jump_{cur}_{st.session_state.finished}")
+        if _pick.startswith("①"):
+            if not st.session_state.finished:
+                st.session_state.finished = True
+                st.session_state.step = TOTAL + 1
+                st.rerun()
+        else:
+            _tgt = int(_pick[:2])
+            if _tgt != cur or st.session_state.finished:
+                st.session_state.finished = False
+                st.session_state.step = _tgt
+                st.rerun()
     _prog = len(st.session_state.done) / TOTAL
     facade.Progress(value=int(round(_prog * 100)), label=f"完成 {len(st.session_state.done)} / {TOTAL} 步")
     _phases = [("A · 情境与参数", 1, 4), ("B · 自主设计与决策", 5, 21),
@@ -674,10 +716,30 @@ if st.session_state.finished:
     st.markdown("## 🎉 恭喜完成全部 28 步虚拟仿真实训！")
     _stu = st.session_state.student or {}
     st.markdown(f"**学生**：{_stu.get('姓名','—')}（学号 {_stu.get('学号','—')} · {_stu.get('班级','—')}）")
+    if _stu.get("judge"):
+        st.info("**评委演示模式**：左侧「快速跳转」可直达任意步骤检视功能；"
+                "下方过程记录为空，表示本次未实际完成 28 步。")
+        with st.expander("📐 作品与教学成果总览（评审参考）", expanded=True):
+            st.markdown("""
+| 项目 | 内容 |
+|---|---|
+| 课程归属 | 成本管理会计 ACT1415A ｜ 西南财经大学天府学院 |
+| 实验性质 | 综合设计型虚拟仿真（非验证性、非播放动画） |
+| 建议学时 | 2–4 学时（28 步可拆为两次课） |
+| 交互决策步 | **28 步**：A 情境与参数 4 步 + B 自主设计与决策 17 步 + C 风险与博弈 4 步 + D 产出与复盘 3 步 |
+| 角色进阶 | 成本会计 → 车间核算员 → 财务经理 → 管理会计师 |
+| 全链路 | 材料采购 → 领料 → 费用归集 → 产品核算 → 两法对比 → 标准/作业/责任成本 → 经营决策 |
+| 实时四指标 | 单位产品成本 ｜ 经营利润 ｜ 成本偏离指数 ｜ 责任绩效分（每步决策即时驱动刷新） |
+| 红线机制 | 成本造假（单价>20）、虚增存货（在产品>完工×2）、责任甩锅（责任全推他人）——首次警告扣30分，二次终止 |
+| 风险事件 | 5 类半随机：原材料涨价20% / 紧急插单 / 设备故障产能-30% / 批量质检不合格 / 客户降价10% |
+| 评价体系 | 老师 50% + 学生互评 20% + 企业专家 30%，叠加使用意见收集形成持续改进闭环 |
+| 技术实现 | Streamlit + Plotly + 自研算账引擎（约当产量法/逐步结转/标准成本/作业成本/责任会计） |
+| 过程存档 | 每步决策写入日志，自动生成个人实验报告，支持同口径复盘 |
+""")
     st.markdown("### 个人实验报告（过程记录存档）")
     if s["log"]:
         st.table(pd.DataFrame(s["log"]))
-    final_score = max(0.0, min(100.0, r["perf"] + (10 if s["mode"] == "正式" else 0) - s["resp_penalty"]))
+    final_score = max(0.0, min(100.0, r["perf"] + (10 if s.get("mode") == "正式" else 0) - s.get("resp_penalty", 0.0)))
     st.markdown(f"**终态四指标**：单位成本 ¥{r['unit_cost']:.2f} · 经营利润 ¥{r['profit']:,.0f} · "
                 f"成本偏离 {r['deviation']:.1f}% · 责任绩效 {r['perf']:.0f}")
     st.markdown(f"**系统终结性评分**（供老师打分参考）：{final_score:.1f} / 100")
